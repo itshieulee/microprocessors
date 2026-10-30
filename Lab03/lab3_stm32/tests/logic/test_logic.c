@@ -26,8 +26,17 @@ void HAL_GPIO_WritePin(GPIO_TypeDef *port, uint16_t pin, GPIO_PinState value)
         unsigned int digits = port->out & 0xf000U;
         assert(!digits || !(digits & (digits - 1U)));
     }
-    if (checking_normal)
+    if (checking_normal) {
         assert((mock_b.out & (green1_Pin | green2_Pin)) != (green1_Pin | green2_Pin));
+        if (mock_b.out & (green1_Pin | yellow1_Pin)) {
+            assert(mock_b.out & red2_Pin);
+            assert(!(mock_b.out & red1_Pin));
+        }
+        if (mock_b.out & (green2_Pin | yellow2_Pin)) {
+            assert(mock_b.out & red1_Pin);
+            assert(!(mock_b.out & red2_Pin));
+        }
+    }
 }
 void HAL_GPIO_TogglePin(GPIO_TypeDef *port, uint16_t pin)
 {
@@ -78,14 +87,70 @@ int main(int argc, char **argv)
         tap(0); assert(displayed_mode() == 3);
         tap(0); assert(displayed_mode() == 4);
         tap(0);
-        assert(counterLightBuffer[0] == 6 && !traffic_config_valid());
-        assert((mock_b.out & (red1_Pin | red2_Pin)) == (red1_Pin | red2_Pin));
+        assert(counterLightBuffer[0] == 6 && traffic_config_valid());
+        assert(value() == 6 && displayed_mode() == 4);
+        assert(mock_b.out & green2_Pin);
         assert(mock_a.out & Debug_Pin);
         tap(0); tap(0); tap(0);
         tap(1); tap(2);
         assert(counterLightBuffer[2] == 4 && traffic_config_valid());
         tap(0); assert(!(mock_a.out & Debug_Pin));
         assert(value() == 6 && displayed_mode() == 4);
+    } else if (!strcmp(argv[1], "adaptive")) {
+        static const int cases[][6] = {
+            /* requested R/Y/G, expected effective R/Y/G */
+            {5, 2, 3, 5, 2, 3},
+            {9, 2, 3, 9, 2, 7},
+            {60, 2, 3, 60, 2, 58},
+            {1, 2, 3, 5, 2, 3},
+            {99, 1, 1, 99, 1, 98},
+            {1, 99, 99, 99, 50, 49},
+            {99, 99, 1, 99, 98, 1},
+            {99, 1, 99, 99, 1, 98},
+            {1, 1, 1, 2, 1, 1}
+        };
+        unsigned int c;
+        checking_normal = 1;
+        for (c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c) {
+            int red_counts[2] = {0, 0};
+            int green_counts[2] = {0, 0};
+            int yellow_counts[2] = {0, 0};
+            int all_red_count = 0;
+            int seconds;
+            int r = cases[c][3], y = cases[c][4], g = cases[c][5];
+            for (i = 0; i < 3; ++i) counterLightBuffer[i] = cases[c][i];
+            reset_state();
+            fsm_for_input_processing();
+            for (i = 0; i < 3; ++i) {
+                assert(traffic_effective_duration(i) == cases[c][i + 3]);
+                assert(counterLightBuffer[i] == cases[c][i]);
+            }
+            assert(traffic_config_valid());
+            assert(traffic_effective_duration(3) == -1);
+            for (seconds = 0; seconds < r + y + g; ++seconds) {
+                uint16_t lights = mock_b.out;
+                assert(value() >= 1 && value() <= 99);
+                assert(displayed_mode() >= 1 && displayed_mode() <= 99);
+                red_counts[0] += !!(lights & red1_Pin);
+                red_counts[1] += !!(lights & red2_Pin);
+                green_counts[0] += !!(lights & green1_Pin);
+                green_counts[1] += !!(lights & green2_Pin);
+                yellow_counts[0] += !!(lights & yellow1_Pin);
+                yellow_counts[1] += !!(lights & yellow2_Pin);
+                if ((lights & (red1_Pin | red2_Pin)) == (red1_Pin | red2_Pin)) {
+                    ++all_red_count;
+                }
+                advance(1000);
+            }
+            for (i = 0; i < 2; ++i) {
+                assert(red_counts[i] == r);
+                assert(green_counts[i] == g);
+                assert(yellow_counts[i] == y);
+            }
+            assert(r == y + g);
+            assert(all_red_count == 0);
+            assert(value() == r && displayed_mode() == g);
+        }
     } else if (!strcmp(argv[1], "hold")) {
         tap(0);
         down = button2_Pin; advance(1100);

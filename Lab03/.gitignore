@@ -2,6 +2,6 @@
 .codex-backups/
 *.pdsbak
 *.workspace
-Lab3_proteus/Debug/*
-!Lab3_proteus/Debug/lab3v2.hex
-Lab3_proteus/Release/
+lab3_stm32/Debug/*
+!lab3_stm32/Debug/lab3v2.hex
+lab3_stm32/Release/

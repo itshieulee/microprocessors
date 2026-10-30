@@ -17,8 +17,8 @@ with tempfile.TemporaryDirectory(prefix='lab3-logic-') as temp:
                         '-DTIMER_TICK_MS=' + str(tick), '-include', str(here / 'mock_hal.h'),
                         '-I', str(root / 'Core/Inc'), '-I', str(here),
                         str(here / 'test_logic.c'), *map(str, sources), '-o', str(exe)], check=True)
-        cases = ('phase', 'buttons', 'hold', 'range', 'bounce', 'blink', 'display', 'timer') if tick == 10 else ('timer',)
+        cases = ('phase', 'adaptive', 'buttons', 'hold', 'range', 'bounce', 'blink', 'display', 'timer') if tick == 10 else ('timer',)
         for case in cases:
             print(f'Tick {tick} ms / {case}', flush=True)
             subprocess.run([str(exe), case], check=True)
-print('All 10 logic checks passed.')
+print('All 11 logic checks passed.')
