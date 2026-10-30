@@ -1,0 +1,7 @@
+# Local backups and generated build files
+.codex-backups/
+*.pdsbak
+*.workspace
+Lab3_proteus/Debug/*
+!Lab3_proteus/Debug/lab3v2.hex
+Lab3_proteus/Release/
