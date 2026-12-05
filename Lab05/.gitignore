@@ -1,0 +1,8 @@
+.codex-backups/
+__pycache__/
+*.pyc
+*.pdsbak
+*.workspace
+lab5/Debug/*
+!lab5/Debug/lab5.hex
+lab5/Release/
